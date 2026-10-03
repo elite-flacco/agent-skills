@@ -8,9 +8,9 @@ A collection of skills covering git/PR workflows, project bootstrapping, fronten
 - `scripts/` contains PowerShell scripts for Windows; `scripts/macos/` contains bash equivalents.
   - `sync-manifest` regenerates `manifest.json` from `skills/**/SKILL.md`.
   - `link` creates discovery junctions/symlinks in `~/.claude/skills`, `~/.codex/skills`, `~/.pi/agent/skills`, and `~/.zcode/skills`, and removes stale links left behind by renamed or deleted skills (only links that point into this repo; anything else is left alone).
-  - `check` verifies `manifest.json`, managed skill files, and matching junctions.
+  - `check` verifies `manifest.json` and managed skill files.
   - `validate` checks `SKILL.md` files for corrupted UTF-8.
-- `.githooks/pre-commit` detects the OS and delegates to the platform-specific scripts. It syncs generated metadata, refreshes discovery links, validates, and stages `manifest.json`.
+- `.githooks/pre-commit` detects the OS and delegates to the platform-specific scripts. It syncs generated metadata, validates, and stages `manifest.json`; run `link` manually when you want to refresh discovery links.
 - `backups/` stores replaced discovery folders when a setup script needs to move an existing conflicting path out of the way.
 - `manifest.json` lists the managed skills.
 
@@ -49,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-hooks.ps1
 ./scripts/macos/link.sh
 ```
 
-After that, create and edit skills in the appropriate category under `skills/`. On commit, the hook stages skill-file changes, regenerates `manifest.json`, refreshes skill discovery links, validates the repo, and stages the generated manifest update automatically.
+After that, create and edit skills in the appropriate category under `skills/`. On commit, the hook stages skill-file changes, regenerates `manifest.json`, validates the repo, and stages the generated manifest update automatically. Run `link` manually to refresh skill discovery links.
 
 For a manual check without committing, run:
 

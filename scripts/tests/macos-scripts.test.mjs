@@ -60,6 +60,45 @@ describe('macOS setup scripts', () => {
     }
   });
 
+  it('does not create agent discovery links during pre-commit checks', () => {
+    const home = tempHome();
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-pre-commit-'));
+    fs.cpSync(repoRoot, tmpRepo, {
+      recursive: true,
+      filter: (source) => !source.includes(`${path.sep}.git${path.sep}`) && !source.endsWith(`${path.sep}.git`),
+    });
+    execFileSync('git', ['init'], { cwd: tmpRepo, stdio: 'ignore' });
+
+    execFileSync('bash', ['scripts/macos/pre-commit.sh'], {
+      cwd: tmpRepo,
+      env: { ...process.env, HOME: home },
+      stdio: 'ignore',
+    });
+
+    for (const root of ['.claude/skills', '.codex/skills', '.pi/agent/skills', '.zcode/skills']) {
+      assert.equal(fs.existsSync(path.join(home, root)), false, `${root} should not be created by pre-commit`);
+    }
+  });
+
+  it('does not require existing discovery links during pre-commit checks', () => {
+    const home = tempHome();
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-pre-commit-'));
+    fs.cpSync(repoRoot, tmpRepo, {
+      recursive: true,
+      filter: (source) => !source.includes(`${path.sep}.git${path.sep}`) && !source.endsWith(`${path.sep}.git`),
+    });
+    execFileSync('git', ['init'], { cwd: tmpRepo, stdio: 'ignore' });
+    fs.mkdirSync(path.join(home, '.codex', 'skills'), { recursive: true });
+
+    assert.doesNotThrow(() => {
+      execFileSync('bash', ['scripts/macos/pre-commit.sh'], {
+        cwd: tmpRepo,
+        env: { ...process.env, HOME: home },
+        stdio: 'ignore',
+      });
+    });
+  });
+
   it('prunes stale links into this repo but leaves foreign entries alone', () => {
     const home = tempHome();
     const claudeSkills = path.join(home, '.claude', 'skills');

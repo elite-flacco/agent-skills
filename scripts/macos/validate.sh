@@ -20,15 +20,10 @@ done
 SOURCE_ROOT="$source_root" node <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 
 const sourceRoot = process.env.SOURCE_ROOT;
 const manifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'manifest.json'), 'utf8'));
 const failures = [];
-const claudeSkills = path.join(os.homedir(), '.claude', 'skills');
-const codexSkills = path.join(os.homedir(), '.codex', 'skills');
-const piSkills = path.join(os.homedir(), '.pi', 'agent', 'skills');
-const zcodeSkills = path.join(os.homedir(), '.zcode', 'skills');
 
 function hasMojibake(text) {
   for (const char of text) {
@@ -60,25 +55,6 @@ for (const skill of manifest.managedSkills) {
     }
   }
 
-  for (const root of [claudeSkills, codexSkills, piSkills, zcodeSkills]) {
-    const linkPath = path.join(root, skill.name);
-    let stat = null;
-    try {
-      stat = fs.lstatSync(linkPath);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-
-    if (!stat) {
-      failures.push(`Missing discovery link: ${linkPath}`);
-      continue;
-    }
-    if (!stat.isSymbolicLink()) {
-      failures.push(`Expected symlink, found non-symlink: ${linkPath}`);
-    } else if (fs.realpathSync(linkPath) !== fs.realpathSync(targetPath)) {
-      failures.push(`Unexpected target for ${linkPath}; expected ${targetPath}; got ${fs.realpathSync(linkPath)}`);
-    }
-  }
 }
 
 if (failures.length > 0) {
