@@ -43,10 +43,22 @@ Keep SKILL.md lean by pointing to reference files instead of inlining heavy cont
 
 ## Writing Style
 
-- Use imperative/infinitive form ("Run the script" not "You should run the script")
+- Start with the instruction or essential fact; omit introductory framing.
+- Start direct actions with a verb ("Run the script"). Use declarative sentences for facts, conditions, and constraints; do not force every sentence into an imperative.
+- Remove internal reasoning, process narration, and explanations that do not change an agent's decision or action. Keep the rationale needed to apply a rule correctly.
+- Encode deterministic steps and repeatable workflows in executable code or scripts where practical. Use prose to state when to run them, required inputs, expected outputs, and exceptions.
 - Prefer concise examples over verbose explanations
 - One excellent example beats many mediocre ones
 - Challenge each paragraph: "Does Claude really need this? Does it justify its token cost?"
+
+## Markdown Structure
+
+Apply these rules to `SKILL.md` and every supporting Markdown file, including `instructions/` and `references/`:
+
+- Use descriptive headings to group related guidance. Make each section easy to find and scan.
+- Keep paragraphs short and focused on one idea. Break up long paragraphs or walls of text with headings, bullets, or numbered steps.
+- Use numbered lists for ordered workflows and bullets for independent rules. Use tables when comparing options or mapping inputs to actions.
+- Keep related details together; split a file by topic when its sections become hard to navigate.
 
 ## Token Efficiency
 

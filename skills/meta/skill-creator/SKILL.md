@@ -69,7 +69,7 @@ Conclude with a summary of planned files for user approval before writing anythi
 
 ## Step 5: Scaffold & Draft
 
-Read `instructions/authoring-rules.md` for CSO, frontmatter, and writing guidelines.
+Read `instructions/authoring-rules.md` for CSO, frontmatter, concise writing, Markdown structure, and code-first workflow guidance.
 
 - **Simple mode:** Write single SKILL.md using `templates/simple-skill.md`
 - **Structured mode:** Create directories and files. Use `templates/structured-skill.md` for the orchestrator SKILL.md. Read `references/structured-directory-spec.md` for what goes in each directory. If the skill has an eval layer, read `references/eval-layer-guide.md`.
