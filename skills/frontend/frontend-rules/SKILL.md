@@ -1,25 +1,27 @@
 ---
 name: frontend-rules
-description: Use when writing or modifying any UI file, component, CSS, or Tailwind class in a Next.js / React / Tailwind project, when scaffolding a new frontend project, or when reviewing existing UI code for design-system compliance.
+description: Use when writing, updating, or reviewing React, Next.js or Tailwind UI, scaffolding a frontend project, or installing, updating or troubleshooting frontend design-system linting rules.
 ---
 
 # Frontend Rules
 
-This skill is **rigid** — follow every rule exactly. The rules live in `references/rules.md`. Read that file in full before writing or reviewing any UI code.
+Choose by the requested work. A new component, page, or feature counts as everyday development.
 
-## Routing
+## Everyday development and review (default)
 
-- **New project:** invoke the `setup-tailwind-design-system` skill as a standalone step BEFORE writing any UI code or dispatching any UI subagent — `globals.css` with semantic tokens must exist before the UI prompt is written.
-- **Existing project:** read `globals.css` before touching anything. Check what tokens and `@layer components` classes already exist. Never add new raw values — add a token first.
-- **Project without these tokens/classes** (Tailwind v3, shadcn, or another design system): do not restructure a foreign system beyond the user's ask — apply only the portable rules (no inline styles, no arbitrary values, component reuse before duplication, TypeScript) and flag the gap to the user.
+Read [the written rules](references/rules.md) in full. Skip setup guides, lint configuration files and script source. Run checks without loading their implementation into context.
 
-## Subagent Handoff
+1. Before implementing UI, follow the [component reuse search](references/rules.md#component-reuse), including feature-local components and inline JSX. Inspect the global stylesheet (often `globals.css` or `src/index.css`).
+2. Use the project’s semantic colors and avoid raw Tailwind palette utilities, arbitrary values and static inline styles. Follow local conventions for theming, typography, buttons, badges and radii.
+3. After UI edits, follow [Verify the change](references/rules.md#verify-the-change), including lint and browser checks. For review-only requests, report findings with file locations and identify unverified behavior.
 
-Subagents may not have skill access — they start fresh. When dispatching a subagent for UI work, paste the content of `references/rules.md` (sections 2–12, rephrased as imperatives the subagent can follow standalone) into its prompt:
+When delegating UI work, include the reuse search, any candidates found, the applicable written rules, stylesheet location and verification steps in the handoff.
 
-- **Scaffolding subagent (new project):** invoke `setup-tailwind-design-system` yourself first, read the CSS template from it, and include it in the subagent prompt along with the rules.
-- **Component/page subagent (existing project):** instruct it to read `globals.css` first (that file IS the design system), then paste the rules.
+## Lint setup and troubleshooting
 
-## Verification
+Read the linting guide only for these tasks.
 
-After UI changes, visually verify per section 13 of `references/rules.md` — browser check at desktop and mobile widths, interactions and states, console errors — then run the Quick Self-Check checklist at the end of that file before committing.
+- **New project** — Follow [New project](references/linting.md#new-project) after scaffolding.
+- **Existing project** — Follow [Existing project](references/linting.md#existing-project) when asked to add, update or troubleshoot linting. Preserve project conventions.
+
+For either path, [review findings](references/linting.md#review-findings) before adding any suppression. For lint-only requests, leave app code and styling untouched. For combined requests, complete setup once, then follow everyday development.

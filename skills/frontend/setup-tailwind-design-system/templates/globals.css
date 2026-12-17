@@ -213,9 +213,13 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: var(--text-sm);
     padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     background: var(--card);
     border: 1px solid var(--border);
+  }
+
+  dialog {
+    border-radius: var(--radius-md);
   }
 
   pre {
@@ -223,7 +227,7 @@
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     padding: 1rem;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-md);
     background: var(--card);
     border: 1px solid var(--border);
     overflow-x: auto;
@@ -305,7 +309,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     padding: 0.5rem 1rem;
     font-size: var(--text-sm);
     font-weight: 500;
@@ -363,7 +367,7 @@
   /* --- Card --- */
   .card {
     position: relative;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--border);
     padding: 1.25rem;
     background: var(--card);
@@ -455,7 +459,7 @@
   .textarea,
   .select {
     width: 100%;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--foreground);
