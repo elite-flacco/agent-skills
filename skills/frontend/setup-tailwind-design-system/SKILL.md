@@ -5,23 +5,16 @@ description: Use when scaffolding a new frontend project on Tailwind CSS v4, whe
 
 # Set Up Tailwind v4 Design System
 
-**Goal**
-Set up a maintainable design system in **Tailwind CSS v4** using a two-layer token approach:
-- Raw values in `:root` / `.dark` for runtime theming (no rebuild)
-- `@theme` to expose them as Tailwind utilities
-
-Includes fluid typography, light/dark mode, base element styles, layout utilities, component classes, and a **constrained badge color palette**.
-
 ## Instructions
 
 1. Confirm Tailwind v4 is installed. For Next.js use `@tailwindcss/postcss` — no `tailwind.config.*` needed.
 2. Locate the global CSS file (`src/app/globals.css` for Next.js, `src/index.css` for Vite).
-3. Copy the reference template from `templates/globals.css` in this skill directory to the project's global CSS file, adapting colors and fonts for the project.
+3. Use [the CSS template](templates/globals.css) for the token definitions and component classes. Copy it for a new stylesheet or merge it into an existing one. Adapt colors and fonts.
 4. Import the stylesheet in the app entry if not already imported.
 
 ## Constraints
 
-- **Two-layer token model**: raw values in `:root` / `.dark`, mapped to Tailwind via `@theme`
+- Define theme values in `:root` and `.dark`. Expose semantic utilities through `@theme inline`.
 - **Fluid typography**: all font sizes use `clamp()` — no static px values
 - **No `dark:` utility variants** — dark mode works via CSS variable swapping on `.dark`
 - **No inline styles, no Tailwind arbitrary values, no raw hex/rgba inside component classes** — component classes use `var(--token)` only
@@ -29,22 +22,5 @@ Includes fluid typography, light/dark mode, base element styles, layout utilitie
 - **`@layer components`** for reusable UI patterns
 - **Global `*:focus-visible`** defined once in base — not repeated per component
 - **`prefers-reduced-motion`** respected
+- **Corner radius** Use `rounded-sm` by default (buttons, inputs, dropdowns and menus), `rounded-md` for cards, panels, dialogs and modals, and `rounded-full` for badges, pills and avatars.
 - **Badge colors**: only use the 5 semantic badge tokens (`--badge-{1-5}`) — never raw Tailwind palette colors for badges or category indicators
-
-## Token Model
-
-```
-:root / .dark  →  raw values (hex, rgba, clamp)
-@theme         →  maps tokens to Tailwind utilities (bg-background, text-foreground, etc.)
-```
-
-Tokens:
-- `--background`, `--foreground`
-- `--muted` (muted background surface), `--muted-foreground` (secondary/dimmed text)
-- `--card`, `--card-hover`
-- `--border`, `--border-hover`
-- `--primary`, `--primary-foreground`
-- `--accent` (brand highlight, easily swappable)
-- `--badge-1` → `--badge-5` + `--badge-1-foreground` → `--badge-5-foreground` (constrained palette for colorful badges/tags)
-- `--text-xs` → `--text-5xl` (fluid clamp values)
-- `--leading-tight` → `--leading-loose`
