@@ -15,7 +15,7 @@ In this repo, these should usually be symlinks to directories under `skills/<cat
 
 ## Manifest Hygiene
 
-- `manifest.json` should contain one entry per managed skill.
+- `manifest.json` should contain one entry per managed skill and no machine-specific `sourceRoot`.
 - The manifest `name` should match the skill directory leaf and `SKILL.md` frontmatter name.
 - The manifest `source` should point to the categorized directory under `skills/`.
 - After adding, moving, or renaming skills in this repo, run:
@@ -25,6 +25,8 @@ In this repo, these should usually be symlinks to directories under `skills/<cat
 ./scripts/macos/link.sh
 ./scripts/macos/validate.sh
 ```
+
+On Windows, use the matching `.ps1` scripts in `scripts/`.
 
 ## Runtime Reference Drift
 

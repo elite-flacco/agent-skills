@@ -36,7 +36,6 @@ $ManagedSkills = $TrackedSkillFiles |
     Sort-Object name
 
 $Manifest = [pscustomobject][ordered]@{
-    sourceRoot = $SourceRoot
     managedSkills = @($ManagedSkills)
 }
 
@@ -50,11 +49,9 @@ if ($Check) {
 
     $CurrentManifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
     $CurrentComparable = [pscustomobject][ordered]@{
-        sourceRoot = $CurrentManifest.sourceRoot
         managedSkills = @($CurrentManifest.managedSkills)
     } | ConvertTo-Json -Depth 10
     $DesiredComparable = [pscustomobject][ordered]@{
-        sourceRoot = $Manifest.sourceRoot
         managedSkills = @($Manifest.managedSkills)
     } | ConvertTo-Json -Depth 10
 

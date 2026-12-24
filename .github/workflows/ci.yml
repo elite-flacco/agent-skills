@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Shellcheck
+        run: shellcheck .githooks/pre-commit scripts/macos/*.sh
+
+      - name: Check manifest and skills
+        run: bash scripts/macos/check.sh
+
+      - name: Script tests
+        run: node --test scripts/tests/macos-scripts.test.mjs
+
+      - name: Frontend rules tests
+        run: node --test skills/frontend/frontend-rules/scripts/check-frontend-rules.test.mjs

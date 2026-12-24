@@ -7,6 +7,16 @@ $ErrorActionPreference = 'Stop'
 $ManifestPath = Join-Path $SourceRoot 'manifest.json'
 $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 $Failures = New-Object System.Collections.Generic.List[string]
+$AllowedFrontmatterKeys = @('name', 'description')
+$KebabCase = '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+$AuxiliaryNames = @(
+    'readme',
+    'readme.md',
+    'changelog',
+    'changelog.md',
+    'installation_guide',
+    'installation_guide.md'
+)
 
 function Test-Mojibake([string]$Text) {
     foreach ($Char in $Text.ToCharArray()) {
@@ -35,6 +45,61 @@ function Get-SkillSource($Skill) {
     return Join-Path 'skills' $Skill.source
 }
 
+function Get-LineCount([string]$Text) {
+    if ([string]::IsNullOrEmpty($Text)) {
+        return 0
+    }
+
+    $Normalized = $Text -replace "`r`n", "`n"
+    $Lines = $Normalized -split "`n", -1
+    if ($Lines[-1] -eq '') {
+        return $Lines.Length - 1
+    }
+
+    return $Lines.Length
+}
+
+function ConvertFrom-SkillFrontmatter([string]$Text) {
+    $Match = [regex]::Match($Text, '(?s)^---\r?\n(.*?)\r?\n---(?:\r?\n|$)')
+    if (-not $Match.Success) {
+        return $null
+    }
+
+    $Fields = @{}
+    $Keys = New-Object System.Collections.Generic.List[string]
+    foreach ($Line in ($Match.Groups[1].Value -split '\r?\n')) {
+        if ([string]::IsNullOrWhiteSpace($Line)) {
+            continue
+        }
+
+        $Parts = [regex]::Match($Line, '^([A-Za-z0-9_-]+):\s*(.*)$')
+        if (-not $Parts.Success) {
+            return @{ Error = "Invalid frontmatter line: $Line" }
+        }
+
+        $Key = $Parts.Groups[1].Value
+        $Value = $Parts.Groups[2].Value.Trim()
+        if (
+            ($Value.StartsWith('"') -and $Value.EndsWith('"')) -or
+            ($Value.StartsWith("'") -and $Value.EndsWith("'"))
+        ) {
+            $Value = $Value.Substring(1, $Value.Length - 2)
+        }
+
+        $Keys.Add($Key) | Out-Null
+        $Fields[$Key] = $Value
+    }
+
+    return @{
+        Fields = $Fields
+        Keys = $Keys
+    }
+}
+
+if ($Manifest.PSObject.Properties.Name -contains 'sourceRoot') {
+    $Failures.Add('manifest.json must not contain machine-specific sourceRoot.')
+}
+
 foreach ($Skill in $Manifest.managedSkills) {
     $SkillName = Get-SkillName $Skill
     $SkillSource = Get-SkillSource $Skill
@@ -46,20 +111,71 @@ foreach ($Skill in $Manifest.managedSkills) {
         $Failures.Add("Manifest source leaf '$SourceLeaf' must match skill name '$SkillName'.")
     }
 
+    if ($SkillName -notmatch $KebabCase) {
+        $Failures.Add("Skill name must be kebab-case: $SkillName")
+    }
+
     if (-not (Test-Path -LiteralPath $SkillFile)) {
         $Failures.Add("Missing SKILL.md: $SkillFile")
+        continue
+    }
+
+    $SkillText = [IO.File]::ReadAllText($SkillFile, [Text.Encoding]::UTF8)
+    if (Test-Mojibake $SkillText) {
+        $Failures.Add("Potential mojibake in SKILL.md; check for corrupted UTF-8 marker characters: $SkillFile")
+    }
+
+    $Parsed = ConvertFrom-SkillFrontmatter $SkillText
+    if ($null -eq $Parsed) {
+        $Failures.Add("SKILL.md is missing YAML frontmatter: $SkillFile")
+    } elseif ($Parsed.Error) {
+        $Failures.Add("$($Parsed.Error): $SkillFile")
     } else {
-        $SkillText = [IO.File]::ReadAllText($SkillFile, [Text.Encoding]::UTF8)
-        if (Test-Mojibake $SkillText) {
-            $Failures.Add("Potential mojibake in SKILL.md; check for corrupted UTF-8 marker characters: $SkillFile")
+        $ExtraKeys = @($Parsed.Keys | Where-Object { $AllowedFrontmatterKeys -notcontains $_ })
+        $MissingKeys = @($AllowedFrontmatterKeys | Where-Object { $Parsed.Keys -notcontains $_ })
+        if ($MissingKeys.Count -gt 0) {
+            $Failures.Add("SKILL.md frontmatter missing $($MissingKeys -join ', '): $SkillFile")
+        }
+        if ($ExtraKeys.Count -gt 0) {
+            $Failures.Add("SKILL.md frontmatter has unsupported keys ($($ExtraKeys -join ', ')): $SkillFile")
+        }
+        if ($Parsed.Keys.Count -ne (@($Parsed.Keys | Select-Object -Unique).Count)) {
+            $Failures.Add("SKILL.md frontmatter has duplicate keys: $SkillFile")
+        }
+        if ($Parsed.Fields['name'] -and $Parsed.Fields['name'] -ne $SkillName) {
+            $Failures.Add("SKILL.md name does not match manifest name '$SkillName': $SkillFile")
+        }
+        if ($Parsed.Fields['name'] -and $Parsed.Fields['name'] -notmatch $KebabCase) {
+            $Failures.Add("SKILL.md name must be kebab-case: $SkillFile")
         }
 
-        $NameLine = Select-String -LiteralPath $SkillFile -Pattern "^name:\s*$([regex]::Escape($SkillName))\s*$" -Quiet
-        if (-not $NameLine) {
-            $Failures.Add("SKILL.md name does not match manifest name '$SkillName': $SkillFile")
+        $Description = [string]$Parsed.Fields['description']
+        if ($Description -and -not $Description.StartsWith('Use when')) {
+            $Failures.Add("SKILL.md description must start with `"Use when`": $SkillFile")
+        }
+        if ($Description.Length -gt 1024) {
+            $Failures.Add("SKILL.md description exceeds 1024 characters: $SkillFile")
         }
     }
 
+    $Structured = @(Get-ChildItem -LiteralPath $TargetPath -Force | Where-Object { $_.Name -ne 'SKILL.md' }).Count -gt 0
+    $MaxLines = if ($Structured) { 149 } else { 199 }
+    $Lines = Get-LineCount $SkillText
+    if ($Lines -gt $MaxLines) {
+        $Kind = if ($Structured) { 'structured' } else { 'simple' }
+        $Failures.Add("SKILL.md has $Lines lines; $Kind skills must stay under $($MaxLines + 1): $SkillFile")
+    }
+
+    foreach ($File in Get-ChildItem -LiteralPath $TargetPath -Recurse -File -Force) {
+        $Relative = $File.FullName.Substring($TargetPath.Length).TrimStart('\', '/')
+        $RelativeUnix = $Relative.Replace('\', '/')
+        if ($RelativeUnix -eq 'templates' -or $RelativeUnix.StartsWith('templates/')) {
+            continue
+        }
+        if ($AuxiliaryNames -contains $File.Name.ToLowerInvariant()) {
+            $Failures.Add("Auxiliary file is not allowed in a skill folder: $($File.FullName)")
+        }
+    }
 }
 
 if ($Failures.Count -gt 0) {
