@@ -121,7 +121,7 @@ describe('macOS setup scripts', () => {
     assert.equal(fs.statSync(plainDir).isDirectory(), true, 'plain directory should survive');
   });
 
-  it('validates linked skills and manifest skill metadata without rewriting sourceRoot', () => {
+  it('validates linked skills and current manifest metadata', () => {
     const home = tempHome();
     run('bash', ['scripts/macos/link.sh'], {
       env: { ...process.env, HOME: home },
@@ -133,6 +133,71 @@ describe('macOS setup scripts', () => {
 
     assert.match(output, /manifest managedSkills are current/);
     assert.match(output, /Validated \d+ managed skills/);
+    const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'manifest.json'), 'utf8'));
+    assert.equal(Object.hasOwn(manifest, 'sourceRoot'), false);
+  });
+
+  it('rejects skill authoring-rule violations', () => {
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-validate-'));
+    fs.cpSync(repoRoot, tmpRepo, {
+      recursive: true,
+      filter: (source) => !source.includes(`${path.sep}.git${path.sep}`) && !source.endsWith(`${path.sep}.git`),
+    });
+
+    const skillFile = path.join(tmpRepo, 'skills', 'git', 'commit', 'SKILL.md');
+    const original = fs.readFileSync(skillFile, 'utf8');
+
+    fs.writeFileSync(skillFile, original.replace('description: Use when', 'description: Commit when'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /description must start with "Use when"/);
+
+    fs.writeFileSync(skillFile, original.replace('name: commit\n', 'name: commit\nlicense: MIT\n'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /unsupported keys \(license\)/);
+
+    fs.writeFileSync(skillFile, original.replace(/^name: commit$/m, 'name:'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /frontmatter name is empty/);
+
+    fs.writeFileSync(skillFile, original.replace(/^description: .+$/m, 'description:'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /frontmatter description is empty/);
+
+    fs.writeFileSync(skillFile, original);
+    fs.writeFileSync(path.join(tmpRepo, 'skills', 'git', 'commit', 'README.md'), '# stray\n');
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /Auxiliary file is not allowed/);
+  });
+
+  it('counts PowerShell skill lines without a one-substring split limit', () => {
+    const scriptText = fs.readFileSync(path.join(repoRoot, 'scripts', 'validate.ps1'), 'utf8');
+    assert.equal(scriptText.includes('-split "`n", -1'), false);
+    assert.match(scriptText, /\$Lines = \$Normalized -split "`n"/);
   });
 
   it('does not keep retired discovery metadata or cleanup switches', () => {

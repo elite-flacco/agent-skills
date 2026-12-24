@@ -35,10 +35,6 @@ if (!fs.existsSync(skillsRoot)) {
   throw new Error(`Missing skills directory: ${skillsRoot}`);
 }
 
-const existingManifest = fs.existsSync(manifestPath)
-  ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-  : {};
-
 // Derive managed skills from the git index (staged/committed tree), not the raw
 // filesystem, so untracked or unstaged skill directories never leak into the
 // manifest -- and never get swept into an unrelated commit.
@@ -60,7 +56,6 @@ const managedSkills = trackedSkillFiles
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const desiredManifest = {
-  sourceRoot: existingManifest.sourceRoot ?? sourceRoot,
   managedSkills,
 };
 

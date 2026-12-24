@@ -5,12 +5,13 @@ A collection of skills covering git/PR workflows, project bootstrapping, fronten
 ## Layout
 
 - `skills/` contains categorized real skill folders. Each leaf folder should include a `SKILL.md`.
-- `scripts/` contains PowerShell scripts for Windows; `scripts/macos/` contains bash equivalents.
+- `scripts/` contains PowerShell scripts for Windows; `scripts/macos/` contains bash equivalents for macOS and Linux.
   - `sync-manifest` regenerates `manifest.json` from `skills/**/SKILL.md`.
   - `link` creates discovery junctions/symlinks in `~/.claude/skills`, `~/.codex/skills`, `~/.pi/agent/skills`, and `~/.zcode/skills`, and removes stale links left behind by renamed or deleted skills (only links that point into this repo; anything else is left alone).
   - `check` verifies `manifest.json` and managed skill files.
-  - `validate` checks `SKILL.md` files for corrupted UTF-8.
+  - `validate` checks managed skills for corrupted UTF-8, required frontmatter, description and line limits, and banned auxiliary files.
 - `.githooks/pre-commit` detects the OS and delegates to the platform-specific scripts. It syncs generated metadata, validates, and stages `manifest.json`; run `link` manually when you want to refresh discovery links.
+- `.github/workflows/ci.yml` runs shellcheck, `scripts/macos/check.sh`, and the Node tests on push and pull requests.
 - `backups/` stores replaced discovery folders when a setup script needs to move an existing conflicting path out of the way.
 - `manifest.json` lists the managed skills.
 
@@ -20,7 +21,7 @@ Discovery folders remain flat. `manifest.json` maps each flat discovery name to 
 
 ```json
 {
-  "name": "git-commit",
+  "name": "commit",
   "source": "git/commit"
 }
 ```
@@ -28,10 +29,10 @@ Discovery folders remain flat. `manifest.json` maps each flat discovery name to 
 This creates:
 
 ```text
-~/.claude/skills/git-commit -> skills/git/commit
-~/.codex/skills/git-commit  -> skills/git/commit
-~/.pi/agent/skills/git-commit -> skills/git/commit
-~/.zcode/skills/git-commit -> skills/git/commit
+~/.claude/skills/commit -> skills/git/commit
+~/.codex/skills/commit  -> skills/git/commit
+~/.pi/agent/skills/commit -> skills/git/commit
+~/.zcode/skills/commit -> skills/git/commit
 ```
 
 ## Typical Workflow
@@ -44,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-hooks.ps1
 ```
 
 ```bash
-# macOS
+# macOS or Linux
 ./scripts/macos/install-hooks.sh
 ./scripts/macos/link.sh
 ```
@@ -57,7 +58,7 @@ For a manual check without committing, run:
 powershell -ExecutionPolicy Bypass -File .\scripts\check.ps1
 ```
 
-On macOS:
+On macOS or Linux:
 
 ```bash
 ./scripts/macos/check.sh
@@ -65,6 +66,15 @@ On macOS:
 
 Commit changes from this repository.
 
-## Encoding Guard
+## Validation
 
-Codex and Windows PowerShell can display or accidentally preserve UTF-8 mojibake when handling emoji, arrows, curly quotes, and dashes. The pre-commit hook runs `validate` automatically; to check manually, run `scripts/validate.ps1` (Windows) or `scripts/macos/validate.sh` (macOS). It fails when `SKILL.md` files contain common corrupted UTF-8 marker characters.
+The pre-commit hook runs `validate` automatically. To check manually, run `scripts/validate.ps1` (Windows) or `scripts/macos/validate.sh` (macOS or Linux). Validation fails when:
+
+- `SKILL.md` files contain common corrupted UTF-8 marker characters
+- frontmatter is missing, uses keys other than `name` and `description`, or `name` is not kebab-case
+- `description` does not start with `Use when` or exceeds 1024 characters
+- a structured `SKILL.md` is 150 lines or longer, or a simple `SKILL.md` is 200 lines or longer
+- a skill folder contains `README`, `CHANGELOG`, or `INSTALLATION_GUIDE` outside `templates/`
+- `manifest.json` contains a machine-specific `sourceRoot`
+
+Codex and Windows PowerShell can display or accidentally preserve UTF-8 mojibake when handling emoji, arrows, curly quotes, and dashes.

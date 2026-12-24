@@ -1,5 +1,7 @@
 # Authoring Rules
 
+Mechanical checks for frontmatter keys, `Use when` descriptions, the 1024-character description limit, SKILL.md line limits, and banned auxiliary files run in `scripts/macos/validate.sh`, `scripts/validate.ps1`, and CI. Keep following the rules below when writing; validation does not judge trigger quality, third-person wording, or whether a description summarizes the workflow.
+
 ## Frontmatter
 
 Every SKILL.md requires YAML frontmatter with exactly two fields:
