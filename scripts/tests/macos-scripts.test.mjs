@@ -165,6 +165,24 @@ describe('macOS setup scripts', () => {
       });
     }, /unsupported keys \(license\)/);
 
+    fs.writeFileSync(skillFile, original.replace(/^name: commit$/m, 'name:'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /frontmatter name is empty/);
+
+    fs.writeFileSync(skillFile, original.replace(/^description: .+$/m, 'description:'));
+    assert.throws(() => {
+      execFileSync('bash', ['scripts/macos/validate.sh', '--source-root', tmpRepo], {
+        cwd: tmpRepo,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    }, /frontmatter description is empty/);
+
     fs.writeFileSync(skillFile, original);
     fs.writeFileSync(path.join(tmpRepo, 'skills', 'git', 'commit', 'README.md'), '# stray\n');
     assert.throws(() => {
@@ -174,6 +192,12 @@ describe('macOS setup scripts', () => {
         stdio: ['ignore', 'pipe', 'pipe'],
       });
     }, /Auxiliary file is not allowed/);
+  });
+
+  it('counts PowerShell skill lines without a one-substring split limit', () => {
+    const scriptText = fs.readFileSync(path.join(repoRoot, 'scripts', 'validate.ps1'), 'utf8');
+    assert.equal(scriptText.includes('-split "`n", -1'), false);
+    assert.match(scriptText, /\$Lines = \$Normalized -split "`n"/);
   });
 
   it('does not keep retired discovery metadata or cleanup switches', () => {

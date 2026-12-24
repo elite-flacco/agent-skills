@@ -130,14 +130,19 @@ for (const skill of manifest.managedSkills) {
     if (parsed.keys.length !== new Set(parsed.keys).size) {
       failures.push(`SKILL.md frontmatter has duplicate keys: ${skillFile}`);
     }
-    if (parsed.fields.name && parsed.fields.name !== skill.name) {
+    const nameValue = parsed.fields.name ?? '';
+    if (parsed.keys.includes('name') && !nameValue) {
+      failures.push(`SKILL.md frontmatter name is empty: ${skillFile}`);
+    } else if (nameValue && nameValue !== skill.name) {
       failures.push(`SKILL.md name does not match manifest name '${skill.name}': ${skillFile}`);
     }
-    if (parsed.fields.name && !kebabCase.test(parsed.fields.name)) {
+    if (nameValue && !kebabCase.test(nameValue)) {
       failures.push(`SKILL.md name must be kebab-case: ${skillFile}`);
     }
     const description = parsed.fields.description ?? '';
-    if (description && !description.startsWith('Use when')) {
+    if (parsed.keys.includes('description') && !description) {
+      failures.push(`SKILL.md frontmatter description is empty: ${skillFile}`);
+    } else if (description && !description.startsWith('Use when')) {
       failures.push(`SKILL.md description must start with "Use when": ${skillFile}`);
     }
     if (description.length > 1024) {

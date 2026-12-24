@@ -51,7 +51,7 @@ function Get-LineCount([string]$Text) {
     }
 
     $Normalized = $Text -replace "`r`n", "`n"
-    $Lines = $Normalized -split "`n", -1
+    $Lines = $Normalized -split "`n"
     if ($Lines[-1] -eq '') {
         return $Lines.Length - 1
     }
@@ -142,15 +142,20 @@ foreach ($Skill in $Manifest.managedSkills) {
         if ($Parsed.Keys.Count -ne (@($Parsed.Keys | Select-Object -Unique).Count)) {
             $Failures.Add("SKILL.md frontmatter has duplicate keys: $SkillFile")
         }
-        if ($Parsed.Fields['name'] -and $Parsed.Fields['name'] -ne $SkillName) {
+        $NameValue = [string]$Parsed.Fields['name']
+        if ($Parsed.Keys -contains 'name' -and [string]::IsNullOrWhiteSpace($NameValue)) {
+            $Failures.Add("SKILL.md frontmatter name is empty: $SkillFile")
+        } elseif ($NameValue -and $NameValue -ne $SkillName) {
             $Failures.Add("SKILL.md name does not match manifest name '$SkillName': $SkillFile")
         }
-        if ($Parsed.Fields['name'] -and $Parsed.Fields['name'] -notmatch $KebabCase) {
+        if ($NameValue -and $NameValue -notmatch $KebabCase) {
             $Failures.Add("SKILL.md name must be kebab-case: $SkillFile")
         }
 
         $Description = [string]$Parsed.Fields['description']
-        if ($Description -and -not $Description.StartsWith('Use when')) {
+        if ($Parsed.Keys -contains 'description' -and [string]::IsNullOrWhiteSpace($Description)) {
+            $Failures.Add("SKILL.md frontmatter description is empty: $SkillFile")
+        } elseif ($Description -and -not $Description.StartsWith('Use when')) {
             $Failures.Add("SKILL.md description must start with `"Use when`": $SkillFile")
         }
         if ($Description.Length -gt 1024) {
